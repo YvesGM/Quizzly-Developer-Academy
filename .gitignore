@@ -1,0 +1,16 @@
+.venv/
+.env
+*.sqlite3
+*.sqlite3-journal
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+.ruff_cache/
+.pytest_cache/
+.idea/
+.vscode/
+*.wav
+*.webm
+*.mp3
+*.pt

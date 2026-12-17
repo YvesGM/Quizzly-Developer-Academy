@@ -1,0 +1,10 @@
+target-version = "py312"
+line-length = 100
+extend-exclude = ["**/migrations/*.py"]
+
+[lint]
+select = ["E", "F", "I", "N", "T20"]
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+"core/settings.py" = ["E402"]
