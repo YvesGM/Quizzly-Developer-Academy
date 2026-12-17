@@ -1,0 +1,169 @@
+# Testing
+
+## Verified local baseline (2026-12-17)
+
+Developer terminal output confirms Python 3.12.16, CPU PyTorch, successful dependency imports and pip check, local FFmpeg and Deno paths, Django check, no pending model changes, successful migrations, superuser creation and development server startup. No live Gemini, browser, Postman or coverage results have been reported yet.
+
+## Postman setup
+
+1. Activate the existing virtual environment and start Django at http://127.0.0.1:8000.
+2. Configure GEMINI_API_KEY and an available Gemini Flash model in the backend .env. Do not copy secrets into Postman.
+3. Import both JSON files from postman/ and select the Quizzly Local environment.
+4. Set youtube_url to a short authorized YouTube watch URL containing enough intelligible speech for ten distinct questions. Set youtube_short_url to an authorized youtu.be URL if running folder 05.
+5. Keep base_url as http://127.0.0.1:8000/api (no trailing slash). No Authorization header is required.
+6. In Postman Cookies, remove existing cookies for 127.0.0.1 before the run. Enable the cookie jar. Use the Desktop Agent if using Postman Web.
+7. Increase the request timeout to 600000 ms or more for CPU transcription and first-time Whisper model download. Select one iteration, with folders 01–04 selected, in their original order.
+8. Inspect the Runner results. Negative cases are intentional; a 400, 401, 403, 404 or 405 is a success if expected by its assertion. If a positive request fails, stop and inspect the response and Django console before proceeding. Re-running from folder 01 creates fresh test users.
+9. Optionally run folder 05 separately using the same environment after the main run. It makes a second real Gemini call.
+10. Clear local captured JWT variables and cookies afterwards. Never export populated secret variables. Test accounts remain; quizzes created by successful runs are deleted.
+
+### Environment variables
+
+| Variable | Purpose |
+|---|---|
+| base_url | API root without trailing slash |
+| password | Disposable test password |
+| youtube_url | Required authorized standard video URL |
+| youtube_short_url | Optional authorized short share URL |
+| owner_username, owner_email | Generated for each main run |
+| other_username, other_email | Generated second user |
+| quiz_id, short_quiz_id | Captured from successful quiz creation |
+| old_access, old_refresh, refreshed_access | Captured for local token replay tests; clear after use |
+
+The normal requests depend on the cookie jar. The explicit replay tests disable automatic cookies for the individual request. If your Postman version sends the current cookie jar anyway, inspect the request in Postman Console and run the replay manually with only the captured Cookie header and cookie jar disabled. The backend never returns a JWT in the JSON body.
+
+## Request matrix (57 requests)
+
+### 01 - Registration and authentication
+
+Run first. Clear existing cookies for 127.0.0.1 before running. Fresh test identities are generated.
+
+| Request | Method | Path | Expected status |
+|---|---|---|---:|
+| Register owner | POST | `/api/register/` | 201 |
+| Reject duplicate username | POST | `/api/register/` | 400 |
+| Reject duplicate email | POST | `/api/register/` | 400 |
+| Reject mismatched passwords | POST | `/api/register/` | 400 |
+| Reject malformed email | POST | `/api/register/` | 400 |
+| Reject weak password | POST | `/api/register/` | 400 |
+| Reject missing registration fields | POST | `/api/register/` | 400 |
+| Register second account | POST | `/api/register/` | 201 |
+| Reject wrong password | POST | `/api/login/` | 401 |
+| Reject unknown user | POST | `/api/login/` | 401 |
+| Reject anonymous quiz list | GET | `/api/quizzes/` | 401 |
+| Reject anonymous quiz creation | POST | `/api/quizzes/` | 401 |
+| Reject missing refresh cookie | POST | `/api/token/refresh/` | 401 |
+| Login owner | POST | `/api/login/` | 200 |
+| List empty owner quizzes | GET | `/api/quizzes/` | 200 |
+| Refresh access cookie | POST | `/api/token/refresh/` | 200 |
+| Reject invalid refresh cookie | POST | `/api/token/refresh/` | 401 |
+| Reject invalid access cookie | GET | `/api/quizzes/` | 401 |
+
+### 02 - Quiz generation and management
+
+Requires a valid Gemini API key and a short authorized YouTube video. One real generation.
+
+| Request | Method | Path | Expected status |
+|---|---|---|---:|
+| Reject foreign video host | POST | `/api/quizzes/` | 400 |
+| Reject deceptive YouTube hostname | POST | `/api/quizzes/` | 400 |
+| Reject playlist | POST | `/api/quizzes/` | 400 |
+| Reject invalid video ID | POST | `/api/quizzes/` | 400 |
+| Reject missing URL | POST | `/api/quizzes/` | 400 |
+| Reject untrusted origin | POST | `/api/quizzes/` | 403 |
+| Generate quiz from standard URL | POST | `/api/quizzes/` | 201 |
+| List own quizzes | GET | `/api/quizzes/` | 200 |
+| Retrieve own quiz | GET | `/api/quizzes/{{quiz_id}}/` | 200 |
+| Update title only | PATCH | `/api/quizzes/{{quiz_id}}/` | 200 |
+| Update description only | PATCH | `/api/quizzes/{{quiz_id}}/` | 200 |
+| Retrieve persisted metadata | GET | `/api/quizzes/{{quiz_id}}/` | 200 |
+| Reject blank title | PATCH | `/api/quizzes/{{quiz_id}}/` | 400 |
+| Reject immutable field | PATCH | `/api/quizzes/{{quiz_id}}/` | 400 |
+| Reject empty patch | PATCH | `/api/quizzes/{{quiz_id}}/` | 400 |
+| Reject PUT | PUT | `/api/quizzes/{{quiz_id}}/` | 405 |
+
+### 03 - Logout, token revocation and ownership
+
+Revocation tests explicitly replay captured tokens without using the cookie jar. Then log in as the other user.
+
+| Request | Method | Path | Expected status |
+|---|---|---|---:|
+| Logout owner | POST | `/api/logout/` | 200 |
+| Reject access after logout | GET | `/api/quizzes/` | 401 |
+| Reject initial access token replay | GET | `/api/quizzes/` | 401 |
+| Reject refreshed access token replay | GET | `/api/quizzes/` | 401 |
+| Reject refresh token replay | POST | `/api/token/refresh/` | 401 |
+| Login second user | POST | `/api/login/` | 200 |
+| Second user sees no owner quizzes | GET | `/api/quizzes/` | 200 |
+| Reject foreign quiz read | GET | `/api/quizzes/{{quiz_id}}/` | 403 |
+| Reject foreign quiz patch | PATCH | `/api/quizzes/{{quiz_id}}/` | 403 |
+| Reject foreign quiz deletion | DELETE | `/api/quizzes/{{quiz_id}}/` | 403 |
+| Logout second user | POST | `/api/logout/` | 200 |
+
+### 04 - Deletion and cleanup
+
+Deletes only the quiz created in this run. Test accounts remain.
+
+| Request | Method | Path | Expected status |
+|---|---|---|---:|
+| Login owner again | POST | `/api/login/` | 200 |
+| Delete own quiz | DELETE | `/api/quizzes/{{quiz_id}}/` | 204 |
+| Deleted quiz returns 404 | GET | `/api/quizzes/{{quiz_id}}/` | 404 |
+| Deleted quiz cannot be patched | PATCH | `/api/quizzes/{{quiz_id}}/` | 404 |
+| Deleted quiz cannot be deleted again | DELETE | `/api/quizzes/{{quiz_id}}/` | 404 |
+| Owner quiz list empty again | GET | `/api/quizzes/` | 200 |
+| Logout owner | POST | `/api/logout/` | 200 |
+| Reject anonymous logout | POST | `/api/logout/` | 401 |
+
+### 05 - Optional short URL integration
+
+Run only after folders 01–04. Requires a valid youtu.be URL and makes another real Gemini request.
+
+| Request | Method | Path | Expected status |
+|---|---|---|---:|
+| Login existing test owner | POST | `/api/login/` | 200 |
+| Generate quiz from short URL | POST | `/api/quizzes/` | 201 |
+| Delete short URL test quiz | DELETE | `/api/quizzes/{{short_quiz_id}}/` | 204 |
+| Logout after short URL test | POST | `/api/logout/` | 200 |
+
+## Manual browser acceptance
+
+Start the unchanged frontend separately on http://127.0.0.1:5500. Register and log in; generate a quiz from a short video; verify the embedded video, title and description editing, recent quizzes, all quizzes and deletion. Play all ten questions, go back and change an answer, compare results with the displayed solutions, repeat the quiz, log out, and verify that protected requests are rejected. Inspect Network requests and cookies in browser developer tools. Check the Django admin at /admin/ for editing quizzes and individual questions.
+
+## Source and coverage checks
+
+```bash
+python -m pip check
+python manage.py check
+python manage.py makemigrations --check --dry-run
+ruff check .
+python scripts/check_source.py
+```
+
+The automated Django suite has not yet been added. Do not interpret a zero-test run as a pass. To measure actual execution by Postman, stop the normal development server and use:
+
+```bash
+coverage erase
+coverage run manage.py runserver 127.0.0.1:8000 --noreload
+# Execute the collection in Postman, then stop Django with Ctrl+C.
+coverage report -m
+coverage html
+```
+
+This measures local application code exercised by this collection, not the Academy's independent official PM coverage. The Academy requires at least 95%; no percentage has been demonstrated yet. Capture actual results before submission.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| 401 on protected endpoints | Same host, cookies present, correct login, refresh cookie valid |
+| 403 on foreign quiz | Expected; do not treat as failure |
+| 403 for browser requests | Exact frontend origin in FRONTEND_ORIGINS |
+| 400 on valid-looking video | Availability, duration, audio/speech, yt-dlp diagnostics |
+| 500 on generation | Django error detail, Gemini model/key/quota, Whisper, FFmpeg |
+| First generation slow | Whisper download and CPU inference; avoid simultaneous generation |
+| Cookie replay unexpectedly succeeds | Inspect outgoing Cookie header and cookie-jar setting |
+
+## Known limitations
+
+No persistent attempt history or reload recovery; the supplied frontend holds selected answers in memory. Legal pages still contain placeholders in the separate unchanged frontend. The Academy explicitly asks for globally installed FFmpeg; the developer intentionally uses a project-local binary. No external service call or official Academy test result is certified by this documentation.

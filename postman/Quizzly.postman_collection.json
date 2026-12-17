@@ -1,0 +1,2093 @@
+{
+  "info": {
+    "name": "Quizzly - Academy API checks",
+    "description": "Run folders 01–04 in order, then optional folder 05. Local disposable database only. JWTs are exchanged in HTTP-only cookies; token replay checks use explicit Cookie headers.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "01 - Registration and authentication",
+      "description": "Run first. Clear existing cookies for 127.0.0.1 before running. Fresh test identities are generated.",
+      "item": [
+        {
+          "name": "Register owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 201. Register owner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{owner_username}}\",\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmed_password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = Date.now().toString() + Math.random().toString(36).slice(2,7);",
+                  "pm.environment.set(\"owner_username\",\"quiz_owner_\"+run); pm.environment.set(\"owner_email\",\"quiz_owner_\"+run+\"@example.com\");",
+                  "pm.environment.set(\"other_username\",\"quiz_other_\"+run); pm.environment.set(\"other_email\",\"quiz_other_\"+run+\"@example.com\");",
+                  "for(const k of [\"quiz_id\",\"short_quiz_id\",\"old_access\",\"old_refresh\",\"refreshed_access\"]) pm.environment.unset(k);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"User created successfully!\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject duplicate username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 400. Reject duplicate username.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{owner_username}}\",\n  \"email\": \"different_{{owner_email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmed_password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject duplicate email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 400. Reject duplicate email.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"different_{{owner_username}}\",\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmed_password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject mismatched passwords",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 400. Reject mismatched passwords.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"mismatch_{{owner_username}}\",\n  \"email\": \"mismatch_{{owner_email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmed_password\": \"OtherPassword9!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject malformed email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 400. Reject malformed email.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"bad_{{owner_username}}\",\n  \"email\": \"invalid-email\",\n  \"password\": \"{{password}}\",\n  \"confirmed_password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject weak password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 400. Reject weak password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"weak_{{owner_username}}\",\n  \"email\": \"weak_{{owner_email}}\",\n  \"password\": \"abc\",\n  \"confirmed_password\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing registration fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 400. Reject missing registration fields.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"incomplete\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register second account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/register/",
+            "description": "Expected HTTP 201. Register second account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{other_username}}\",\n  \"email\": \"{{other_email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmed_password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"User created successfully!\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject wrong password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/login/",
+            "description": "Expected HTTP 401. Reject wrong password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{owner_username}}\",\n  \"password\": \"WrongPassword9!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unknown user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/login/",
+            "description": "Expected HTTP 401. Reject unknown user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"missing_{{owner_username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous quiz list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 401. Reject anonymous quiz list."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous quiz creation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 401. Reject anonymous quiz creation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"{{youtube_url}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing refresh cookie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/token/refresh/",
+            "description": "Expected HTTP 401. Reject missing refresh cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/login/",
+            "description": "Expected HTTP 200. Login owner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{owner_username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"Login successfully!\"));",
+                  "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
+                  "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
+                  "pm.test(\"No JWTs in JSON\", () => { const d=pm.response.json(); pm.expect(d).not.to.have.any.keys(\"access\",\"refresh\",\"access_token\",\"refresh_token\"); pm.expect(d.user.id).to.be.a(\"number\"); });",
+                  "{ const c = pm.response.headers.all().find(h => h.key.toLowerCase()===\"set-cookie\" && h.value.startsWith(\"access_token=\")); if(c) pm.environment.set(\"old_access\", c.value.split(\";\")[0].slice(\"access_token=\".length)); }",
+                  "{ const c = pm.response.headers.all().find(h => h.key.toLowerCase()===\"set-cookie\" && h.value.startsWith(\"refresh_token=\")); if(c) pm.environment.set(\"old_refresh\", c.value.split(\";\")[0].slice(\"refresh_token=\".length)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List empty owner quizzes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 200. List empty owner quizzes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Empty private quiz list\", () => pm.expect(pm.response.json()).to.deep.equal([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh access cookie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/token/refresh/",
+            "description": "Expected HTTP 200. Refresh access cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"Token refreshed\"));",
+                  "pm.test(\"Refresh sets HttpOnly access cookie\",()=>{const c=pm.response.headers.all().find(h=>h.key.toLowerCase()===\"set-cookie\"&&h.value.startsWith(\"access_token=\"));pm.expect(c.value).to.match(/;\\s*HttpOnly/i);});",
+                  "{ const c = pm.response.headers.all().find(h => h.key.toLowerCase()===\"set-cookie\" && h.value.startsWith(\"access_token=\")); if(c) pm.environment.set(\"refreshed_access\", c.value.split(\";\")[0].slice(\"access_token=\".length)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid refresh cookie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "refresh_token=invalid"
+              }
+            ],
+            "url": "{{base_url}}/token/refresh/",
+            "description": "Expected HTTP 401. Reject invalid refresh cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Reject invalid access cookie",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "access_token=invalid"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 401. Reject invalid access cookie."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Quiz generation and management",
+      "description": "Requires a valid Gemini API key and a short authorized YouTube video. One real generation.",
+      "item": [
+        {
+          "name": "Reject foreign video host",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 400. Reject foreign video host.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://vimeo.com/12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject deceptive YouTube hostname",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 400. Reject deceptive YouTube hostname.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://youtube.com.example.org/watch?v=abcdefghijk\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 400. Reject playlist.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://www.youtube.com/playlist?list=PLabc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid video ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 400. Reject invalid video ID.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://www.youtube.com/watch?v=short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 400. Reject missing URL.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject untrusted origin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://untrusted.example"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 403. Reject untrusted origin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"{{youtube_url}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate quiz from standard URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 201. Generate quiz from standard URL.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"{{youtube_url}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.environment.get(\"youtube_url\")) throw new Error(\"Set youtube_url before running real generation.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer); pm.expect(x.created_at).to.be.a(\"string\"); pm.expect(x.updated_at).to.be.a(\"string\"); } pm.expect(titles.size).to.eql(10); });",
+                  "if(pm.response.code===201) pm.environment.set(\"quiz_id\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List own quizzes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 200. List own quizzes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"List contains only the newly created quiz\",()=>{const a=pm.response.json();pm.expect(a).to.be.an(\"array\").with.lengthOf(1);pm.expect(a[0].id).to.eql(Number(pm.environment.get(\"quiz_id\")));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve own quiz",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 200. Retrieve own quiz."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer);  } pm.expect(titles.size).to.eql(10); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update title only",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 200. Update title only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated quiz title\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer);  } pm.expect(titles.size).to.eql(10); });",
+                  "pm.test(\"Updated title persisted\",()=>pm.expect(pm.response.json().title).to.eql(\"Updated quiz title\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update description only",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 200. Update description only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated quiz description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer);  } pm.expect(titles.size).to.eql(10); });",
+                  "pm.test(\"Both changes retained\",()=>{const q=pm.response.json();pm.expect(q.title).to.eql(\"Updated quiz title\");pm.expect(q.description).to.eql(\"Updated quiz description\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve persisted metadata",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 200. Retrieve persisted metadata."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Both changes persisted\",()=>{const q=pm.response.json();pm.expect(q.title).to.eql(\"Updated quiz title\");pm.expect(q.description).to.eql(\"Updated quiz description\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject blank title",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 400. Reject blank title.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject immutable field",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 400. Reject immutable field.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"video_url\": \"https://www.youtube.com/watch?v=abcdefghijk\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject empty patch",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 400. Reject empty patch.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 405. Reject PUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Not allowed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Logout, token revocation and ownership",
+      "description": "Revocation tests explicitly replay captured tokens without using the cookie jar. Then log in as the other user.",
+      "item": [
+        {
+          "name": "Logout owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/logout/",
+            "description": "Expected HTTP 200. Logout owner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"Log-Out successfully! All Tokens will be deleted. Refresh token is now invalid.\"));",
+                  "pm.test(\"Both cookies expire\",()=>{const a=pm.response.headers.all().filter(h=>h.key.toLowerCase()===\"set-cookie\").map(h=>h.value);for(const n of [\"access_token\",\"refresh_token\"]){const c=a.find(x=>x.startsWith(n+\"=\"));pm.expect(c).to.match(/Max-Age=0/i);}});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject access after logout",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 401. Reject access after logout."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject initial access token replay",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "access_token={{old_access}}"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 401. Reject initial access token replay."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Reject refreshed access token replay",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "access_token={{refreshed_access}}"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 401. Reject refreshed access token replay."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Reject refresh token replay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{old_refresh}}"
+              }
+            ],
+            "url": "{{base_url}}/token/refresh/",
+            "description": "Expected HTTP 401. Reject refresh token replay.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/login/",
+            "description": "Expected HTTP 200. Login second user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{other_username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
+                  "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
+                  "pm.test(\"No JWTs in JSON\", () => { const d=pm.response.json(); pm.expect(d).not.to.have.any.keys(\"access\",\"refresh\",\"access_token\",\"refresh_token\"); pm.expect(d.user.id).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second user sees no owner quizzes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 200. Second user sees no owner quizzes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Empty private quiz list\", () => pm.expect(pm.response.json()).to.deep.equal([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject foreign quiz read",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 403. Reject foreign quiz read."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject foreign quiz patch",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 403. Reject foreign quiz patch.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Unauthorized edit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject foreign quiz deletion",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 403. Reject foreign quiz deletion."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/logout/",
+            "description": "Expected HTTP 200. Logout second user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Deletion and cleanup",
+      "description": "Deletes only the quiz created in this run. Test accounts remain.",
+      "item": [
+        {
+          "name": "Login owner again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/login/",
+            "description": "Expected HTTP 200. Login owner again.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{owner_username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
+                  "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
+                  "pm.test(\"No JWTs in JSON\", () => { const d=pm.response.json(); pm.expect(d).not.to.have.any.keys(\"access\",\"refresh\",\"access_token\",\"refresh_token\"); pm.expect(d.user.id).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete own quiz",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 204. Delete own quiz."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Empty 204 response\",()=>pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted quiz returns 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 404. Deleted quiz returns 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted quiz cannot be patched",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 404. Deleted quiz cannot be patched.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Missing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted quiz cannot be deleted again",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{quiz_id}}/",
+            "description": "Expected HTTP 404. Deleted quiz cannot be deleted again."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner quiz list empty again",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 200. Owner quiz list empty again."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Empty private quiz list\", () => pm.expect(pm.response.json()).to.deep.equal([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/logout/",
+            "description": "Expected HTTP 200. Logout owner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/logout/",
+            "description": "Expected HTTP 401. Reject anonymous logout.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Optional short URL integration",
+      "description": "Run only after folders 01–04. Requires a valid youtu.be URL and makes another real Gemini request.",
+      "item": [
+        {
+          "name": "Login existing test owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/login/",
+            "description": "Expected HTTP 200. Login existing test owner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{owner_username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
+                  "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
+                  "pm.test(\"No JWTs in JSON\", () => { const d=pm.response.json(); pm.expect(d).not.to.have.any.keys(\"access\",\"refresh\",\"access_token\",\"refresh_token\"); pm.expect(d.user.id).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate quiz from short URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/",
+            "description": "Expected HTTP 201. Generate quiz from short URL.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"{{youtube_short_url}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.environment.get(\"youtube_short_url\")) throw new Error(\"Set youtube_short_url before running.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer); pm.expect(x.created_at).to.be.a(\"string\"); pm.expect(x.updated_at).to.be.a(\"string\"); } pm.expect(titles.size).to.eql(10); });",
+                  "if(pm.response.code===201) pm.environment.set(\"short_quiz_id\",pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete short URL test quiz",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quizzes/{{short_quiz_id}}/",
+            "description": "Expected HTTP 204. Delete short URL test quiz."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout after short URL test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/logout/",
+            "description": "Expected HTTP 200. Logout after short URL test.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
