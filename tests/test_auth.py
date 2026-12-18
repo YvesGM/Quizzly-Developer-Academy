@@ -30,10 +30,13 @@ class RegistrationTests(APITestCase):
         """Create an account without disclosing its password."""
         response = self.register(registration_data())
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(response.data, {"detail": "User created successfully!"})
+        self.assertEqual(
+            response.data, {"detail": "User created successfully!"},
+        )
         user = User.objects.get(username="quizowner")
         self.assertTrue(user.check_password(PASSWORD))
         self.assertNotEqual(user.password, PASSWORD)
+        self.assertEqual(str(user), "quizowner")
 
     def test_duplicate_accounts(self):
         """Reject duplicate usernames and case-insensitive duplicate emails."""
@@ -52,7 +55,8 @@ class RegistrationTests(APITestCase):
         ]
         for changes in cases:
             with self.subTest(changes=changes):
-                self.assertEqual(self.register(registration_data() | changes).status_code, 400)
+                response = self.register(registration_data() | changes)
+                self.assertEqual(response.status_code, 400)
         self.assertFalse(User.objects.exists())
 
     def test_password_similarity(self):
@@ -67,7 +71,9 @@ class RegistrationTests(APITestCase):
         """Translate database uniqueness conflicts into validation errors."""
         serializer = RegistrationSerializer(data=registration_data())
         self.assertTrue(serializer.is_valid())
-        with patch.object(User.objects, "create_user", side_effect=IntegrityError):
+        with patch.object(
+            User.objects, "create_user", side_effect=IntegrityError,
+        ):
             with self.assertRaises(ValidationError):
                 serializer.save()
         self.assertFalse(User.objects.exists())
@@ -83,7 +89,8 @@ class AuthenticationTests(APITestCase):
 
     def login(self, **overrides):
         """Authenticate with the normal JSON login contract."""
-        data = {"username": self.user.username, "password": PASSWORD} | overrides
+        data = {"username": self.user.username, "password": PASSWORD}
+        data.update(overrides)
         return self.client.post(reverse("login"), data, format="json")
 
     def refresh(self):
@@ -93,6 +100,10 @@ class AuthenticationTests(APITestCase):
     def logout(self):
         """Log out the current session."""
         return self.client.post(reverse("logout"), {}, format="json")
+
+    def quiz_list_status(self):
+        """Return the status of an authenticated quiz list request."""
+        return self.client.get(reverse("quiz-list")).status_code
 
     def test_login_cookies(self):
         """Require HTTP-only cookies and the documented user response."""
@@ -107,22 +118,23 @@ class AuthenticationTests(APITestCase):
             self.assertEqual(cookie["samesite"], "Lax")
 
     def test_invalid_credentials(self):
-        """Return the same status and message for wrong and unknown credentials."""
+        """Return the same error for wrong and unknown credentials."""
         wrong = self.login(password="incorrect")
         missing = self.login(username="unknown")
         self.assertEqual(wrong.status_code, 401)
         self.assertEqual(wrong.data, missing.data)
-        self.assertEqual(self.client.post(reverse("login"), {}).status_code, 401)
+        response = self.client.post(reverse("login"), {})
+        self.assertEqual(response.status_code, 401)
 
     def test_missing_and_invalid_tokens(self):
         """Reject absent and malformed cookie credentials."""
-        self.assertEqual(self.client.get(reverse("quiz-list")).status_code, 401)
+        self.assertEqual(self.quiz_list_status(), 401)
         self.assertEqual(self.refresh().status_code, 401)
         self.assertEqual(self.logout().status_code, 401)
         self.client.cookies["refresh_token"] = "invalid"
         self.assertEqual(self.refresh().status_code, 401)
         self.client.cookies["access_token"] = "invalid"
-        self.assertEqual(self.client.get(reverse("quiz-list")).status_code, 401)
+        self.assertEqual(self.quiz_list_status(), 401)
 
     def test_refresh(self):
         """Issue access through a refresh cookie without an access cookie."""
@@ -132,7 +144,7 @@ class AuthenticationTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.cookies["access_token"]["httponly"])
         self.assertEqual(response.data, {"detail": "Token refreshed"})
-        self.assertEqual(self.client.get(reverse("quiz-list")).status_code, 200)
+        self.assertEqual(self.quiz_list_status(), 200)
 
     def test_logout_revokes_all_access_tokens(self):
         """Reject replay of initial and refreshed tokens after logout."""
@@ -145,11 +157,15 @@ class AuthenticationTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.cookies["access_token"]["max-age"], 0)
         self.assertEqual(response.cookies["refresh_token"]["max-age"], 0)
-        for token in (original, renewed):
-            self.client.cookies["access_token"] = token
-            self.assertEqual(self.client.get(reverse("quiz-list")).status_code, 401)
+        self.assert_revoked_access(original, renewed)
         self.client.cookies["refresh_token"] = refresh
         self.assertEqual(self.refresh().status_code, 401)
+
+    def assert_revoked_access(self, *tokens):
+        """Verify that every previously issued access token is rejected."""
+        for token in tokens:
+            self.client.cookies["access_token"] = token
+            self.assertEqual(self.quiz_list_status(), 401)
 
     def test_logout_with_malformed_refresh(self):
         """Revoke valid access even if the supplied refresh is malformed."""
@@ -164,7 +180,7 @@ class AuthenticationTests(APITestCase):
         other_access, other_refresh = issue_tokens(self.user)
         revoke_session(access, str(other_refresh))
         self.client.cookies["access_token"] = str(other_access)
-        self.assertEqual(self.client.get(reverse("quiz-list")).status_code, 200)
+        self.assertEqual(self.quiz_list_status(), 200)
         self.client.cookies["refresh_token"] = str(other_refresh)
         self.assertEqual(self.refresh().status_code, 200)
 
@@ -173,7 +189,8 @@ class AuthenticationTests(APITestCase):
         issue_tokens(self.user)
         session = AuthSession.objects.get(user=self.user)
         self.assertEqual(str(session), str(session.pk))
-        self.assertFalse(admin.site._registry[AuthSession].has_add_permission(None))
+        session_admin = admin.site._registry[AuthSession]
+        self.assertFalse(session_admin.has_add_permission(None))
 
     @override_settings(FRONTEND_ORIGINS=["http://127.0.0.1:5500"])
     def test_origin_policy(self):
@@ -182,6 +199,9 @@ class AuthenticationTests(APITestCase):
         data = {"username": self.user.username, "password": PASSWORD}
         for headers in ({"HTTP_ORIGIN": "https://foreign.example"},
                         {"HTTP_SEC_FETCH_SITE": "cross-site"}):
-            self.assertEqual(self.client.post(url, data, **headers).status_code, 403)
-        response = self.client.post(url, data, HTTP_ORIGIN="http://127.0.0.1:5500")
+            response = self.client.post(url, data, **headers)
+            self.assertEqual(response.status_code, 403)
+        response = self.client.post(
+            url, data, HTTP_ORIGIN="http://127.0.0.1:5500",
+        )
         self.assertEqual(response.status_code, 200)

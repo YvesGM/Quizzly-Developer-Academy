@@ -4,6 +4,7 @@ import json
 from django.contrib import admin
 from django.test import TestCase
 
+from apps.auth_app.models import AuthSession, User
 from apps.quiz_app.admin import QuestionForm, QuestionInline, QuizForm
 from apps.quiz_app.models import Question, Quiz
 from apps.quiz_app.services.persistence import save_quiz
@@ -41,7 +42,11 @@ class QuizAdminTests(TestCase):
 
     def test_invalid_question_options(self):
         """Reject unmatched answers and duplicate answer options."""
-        for changes in ({"answer": "Unknown"}, {"question_options": '["A","A","B","C"]'}):
+        cases = (
+            {"answer": "Unknown"},
+            {"question_options": '["A","A","B","C"]'},
+        )
+        for changes in cases:
             form = self.question_form(**changes)
             self.assertFalse(form.is_valid())
             self.assertTrue(form.non_field_errors())
@@ -62,7 +67,9 @@ class QuizAdminTests(TestCase):
         inline = QuestionInline(Quiz, admin.site)
         self.assertFalse(quiz_admin.has_add_permission(None))
         self.assertFalse(question_admin.has_add_permission(None))
-        self.assertFalse(question_admin.has_delete_permission(None, self.question))
+        self.assertFalse(
+            question_admin.has_delete_permission(None, self.question),
+        )
         self.assertFalse(inline.has_add_permission(None, self.quiz))
         self.assertFalse(inline.can_delete)
 
@@ -70,3 +77,17 @@ class QuizAdminTests(TestCase):
         """Render descriptive names for quiz and question records."""
         self.assertEqual(str(self.quiz), self.quiz.title)
         self.assertEqual(str(self.question), self.question.question_title)
+
+    def test_explicit_model_metadata(self):
+        """Check Academy-required model labels and default ordering."""
+        expected = (
+            (User, "user", "users", ["username"]),
+            (AuthSession, "authentication session", "authentication sessions",
+             ["-expires_at", "pk"]),
+            (Quiz, "quiz", "quizzes", ["-created_at", "-pk"]),
+            (Question, "question", "questions", ["position", "pk"]),
+        )
+        for model, singular, plural, ordering in expected:
+            self.assertEqual(model._meta.verbose_name, singular)
+            self.assertEqual(model._meta.verbose_name_plural, plural)
+            self.assertEqual(model._meta.ordering, ordering)

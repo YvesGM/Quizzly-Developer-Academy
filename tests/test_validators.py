@@ -3,7 +3,11 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.test import SimpleTestCase
 from pydantic import ValidationError
 
-from apps.quiz_app.validators import QuestionData, QuizData, normalize_youtube_url
+from apps.quiz_app.validators import (
+    QuestionData,
+    QuizData,
+    normalize_youtube_url,
+)
 
 from .fixtures import SHORT_URL, VIDEO_URL, question_payload, quiz_payload
 
@@ -13,8 +17,11 @@ class YouTubeValidationTests(SimpleTestCase):
 
     def test_normalization(self):
         """Normalize watch, short-share and Shorts URLs."""
-        for url in (VIDEO_URL, SHORT_URL, "https://m.youtube.com/watch?v=abcdefghijk",
-                    "https://www.youtube.com/shorts/abcdefghijk"):
+        urls = (
+            VIDEO_URL, SHORT_URL, "https://m.youtube.com/watch?v=abcdefghijk",
+            "https://www.youtube.com/shorts/abcdefghijk",
+        )
+        for url in urls:
             with self.subTest(url=url):
                 self.assertEqual(normalize_youtube_url(url), VIDEO_URL)
 
@@ -28,8 +35,10 @@ class YouTubeValidationTests(SimpleTestCase):
             "https://youtube.com/playlist?list=x", "https://youtu.be/short",
         ]
         for url in urls:
-            with self.subTest(url=url), self.assertRaises(DjangoValidationError):
-                normalize_youtube_url(url)
+            with self.subTest(url=url):
+                self.assertRaises(
+                    DjangoValidationError, normalize_youtube_url, url,
+                )
 
 
 class GeneratedDataTests(SimpleTestCase):
@@ -44,18 +53,23 @@ class GeneratedDataTests(SimpleTestCase):
             {"question_options": ["Alpha", "Beta", "Gamma"]},
         ]
         for changes in cases:
-            with self.subTest(changes=changes), self.assertRaises(ValidationError):
-                QuestionData.model_validate(question_payload() | changes)
+            with self.subTest(changes=changes):
+                self.assertRaises(
+                    ValidationError, QuestionData.model_validate,
+                    question_payload() | changes,
+                )
 
     def test_normalizes_question_text(self):
         """Trim all generated strings consistently."""
-        data = question_payload() | {"question_title": "  Question? ", "answer": " Beta "}
+        data = question_payload() | {
+            "question_title": "  Question? ", "answer": " Beta ",
+        }
         question = QuestionData.model_validate(data)
         self.assertEqual(question.question_title, "Question?")
         self.assertEqual(question.answer, "Beta")
 
     def test_invalid_quiz_data(self):
-        """Reject incomplete quizzes, duplicate questions and blank metadata."""
+        """Reject incomplete quizzes, duplicates and blank metadata."""
         data = quiz_payload()
         cases = [
             {"title": "   "}, {"description": "   "},
@@ -63,11 +77,13 @@ class GeneratedDataTests(SimpleTestCase):
             {"questions": [question_payload()] * 10},
         ]
         for changes in cases:
-            with self.subTest(changes=changes), self.assertRaises(ValidationError):
-                QuizData.model_validate(data | changes)
+            with self.subTest(changes=changes):
+                self.assertRaises(ValidationError, QuizData.model_validate,
+                                  data | changes)
 
     def test_valid_quiz_data(self):
         """Accept a complete quiz and trim metadata."""
-        data = QuizData.model_validate(quiz_payload() | {"title": "  Sample quiz  "})
+        payload = quiz_payload() | {"title": "  Sample quiz  "}
+        data = QuizData.model_validate(payload)
         self.assertEqual(data.title, "Sample quiz")
         self.assertEqual(len(data.questions), 10)

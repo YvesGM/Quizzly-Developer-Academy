@@ -32,12 +32,15 @@ class TranscriptionTests(SimpleTestCase):
         model = Mock()
         model.transcribe.return_value = {"text": " Speech. "}
         with patch.object(transcription, "load_model", return_value=model):
-            self.assertEqual(transcription.transcribe_audio("audio.wav"), "Speech.")
+            result = transcription.transcribe_audio("audio.wav")
+            self.assertEqual(result, "Speech.")
         model.transcribe.assert_called_once_with("audio.wav", fp16=False)
 
     def test_transcription_failure(self):
         """Translate model errors into a generation failure."""
-        with patch.object(transcription, "load_model", side_effect=RuntimeError):
+        with patch.object(
+            transcription, "load_model", side_effect=RuntimeError,
+        ):
             with self.assertRaises(GenerationError):
                 transcription.transcribe_audio("audio.wav")
 
@@ -58,7 +61,8 @@ class GeminiTests(SimpleTestCase):
         """Send the transcript as source data with structured JSON output."""
         with patch("google.genai.Client") as constructor:
             client = constructor.return_value
-            client.models.generate_content.return_value.text = '{"title":"sample"}'
+            generated = client.models.generate_content.return_value
+            generated.text = '{"title":"sample"}'
             self.assertEqual(gemini.request_quiz("Text"), '{"title":"sample"}')
         call = client.models.generate_content.call_args.kwargs
         self.assertEqual(call["model"], "gemini-test")
@@ -68,7 +72,8 @@ class GeminiTests(SimpleTestCase):
 
     def test_valid_response(self):
         """Parse and validate a full structured quiz."""
-        with patch.object(gemini, "request_quiz", return_value=json.dumps(quiz_payload())):
+        payload = json.dumps(quiz_payload())
+        with patch.object(gemini, "request_quiz", return_value=payload):
             data = gemini.generate_content("Text")
         self.assertEqual(len(data.questions), 10)
 
@@ -88,8 +93,10 @@ class GeminiTests(SimpleTestCase):
                     gemini.generate_content("Text")
 
     def test_provider_failure(self):
-        """Translate provider exceptions without exposing implementation details."""
-        with patch.object(gemini, "request_quiz", side_effect=RuntimeError("provider")):
+        """Translate provider exceptions without leaking internal details."""
+        with patch.object(
+            gemini, "request_quiz", side_effect=RuntimeError("provider"),
+        ):
             with self.assertRaises(GenerationError):
                 gemini.generate_content("Text")
 
@@ -111,17 +118,24 @@ class GenerationTests(SimpleTestCase):
         """Remove temporary audio and save only validated output."""
         owner = Mock()
         data = quiz_data()
-        with patch.object(generation, "prepare_audio", return_value="audio.wav") as prepare, \
-             patch.object(generation, "transcribe_audio", return_value="Text"), \
-             patch.object(generation, "generate_content", return_value=data), \
-             patch.object(generation, "save_quiz", return_value="quiz") as save:
-            self.assertEqual(generation.generate_quiz(owner, VIDEO_URL), "quiz")
+        prepare = Mock(return_value="audio.wav")
+        save = Mock(return_value="quiz")
+        with patch.multiple(
+            generation, prepare_audio=prepare,
+            transcribe_audio=Mock(return_value="Text"),
+            generate_content=Mock(return_value=data), save_quiz=save,
+        ):
+            self.assertEqual(
+                generation.generate_quiz(owner, VIDEO_URL), "quiz",
+            )
         self.assertFalse(Path(prepare.call_args.args[1]).exists())
         save.assert_called_once_with(owner, VIDEO_URL, data)
 
     def test_failure_cleanup(self):
-        """Release generation capacity and delete temporary files on failure."""
-        with patch.object(generation, "prepare_audio", side_effect=VideoInputError("bad")) as prepare:
+        """Release capacity and delete temporary files on failure."""
+        with patch.object(
+            generation, "prepare_audio", side_effect=VideoInputError("bad"),
+        ) as prepare:
             with self.assertRaises(VideoInputError):
                 generation.generate_quiz(Mock(), VIDEO_URL)
         self.assertFalse(Path(prepare.call_args.args[1]).exists())

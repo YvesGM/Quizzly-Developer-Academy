@@ -16,7 +16,9 @@ from .fixtures import SHORT_URL, VIDEO_URL, create_user, quiz_data
 PIPELINE = "apps.quiz_app.services.generation."
 
 
-@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+@override_settings(
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+)
 class QuizApiTests(APITestCase):
     """Use real database records and JWT authentication with mocked I/O."""
 
@@ -34,22 +36,27 @@ class QuizApiTests(APITestCase):
         self.client.cookies["refresh_token"] = str(refresh)
 
     def create_quiz(self, url=VIDEO_URL):
-        """Run the actual orchestration and persistence without external I/O."""
+        """Run actual orchestration and persistence without external I/O."""
         with patch(PIPELINE + "prepare_audio", return_value="audio.wav"), \
-             patch(PIPELINE + "transcribe_audio", return_value="A transcript."), \
+             patch(PIPELINE + "transcribe_audio", return_value="Text"), \
              patch(PIPELINE + "generate_content", return_value=quiz_data()):
             return self.client.post(self.list_url, {"url": url}, format="json")
 
     def test_create_quiz(self):
-        """Generate exactly ten ordered questions with the creation response shape."""
+        """Generate ten ordered questions with the creation response."""
         response = self.create_quiz(SHORT_URL)
         self.assertEqual(response.status_code, 201)
         quiz = Quiz.objects.get(owner=self.owner)
         self.assertEqual(quiz.video_url, VIDEO_URL)
         self.assertEqual(response.data["id"], quiz.pk)
         self.assertEqual(len(response.data["questions"]), 10)
-        self.assertEqual(list(quiz.questions.values_list("position", flat=True)), list(range(1, 11)))
-        for question in response.data["questions"]:
+        positions = list(quiz.questions.values_list("position", flat=True))
+        self.assertEqual(positions, list(range(1, 11)))
+        self.assert_created_questions(response.data["questions"])
+
+    def assert_created_questions(self, questions):
+        """Check answer options and timestamps for all created questions."""
+        for question in questions:
             self.assertEqual(len(question["question_options"]), 4)
             self.assertIn(question["answer"], question["question_options"])
             self.assertIn("created_at", question)
@@ -58,13 +65,15 @@ class QuizApiTests(APITestCase):
         """Reject unsupported input before invoking generation."""
         for data in ({}, {"url": "https://example.com"}, {"url": "invalid"}):
             with patch(PIPELINE + "prepare_audio") as prepare:
-                self.assertEqual(self.client.post(self.list_url, data).status_code, 400)
+                response = self.client.post(self.list_url, data)
+                self.assertEqual(response.status_code, 400)
                 prepare.assert_not_called()
         self.assertFalse(Quiz.objects.exists())
 
     def test_generation_failures(self):
-        """Return documented failure responses without partial database writes."""
-        for error, expected in ((VideoInputError("Unavailable"), 400), (GenerationError(), 500)):
+        """Return failure responses without partial database writes."""
+        cases = ((VideoInputError("Unavailable"), 400), (GenerationError(), 500))
+        for error, expected in cases:
             with patch(PIPELINE + "prepare_audio", side_effect=error):
                 response = self.client.post(self.list_url, {"url": VIDEO_URL})
                 self.assertEqual(response.status_code, expected)
@@ -86,27 +95,34 @@ class QuizApiTests(APITestCase):
         """Persist only supplied editable fields."""
         quiz = save_quiz(self.owner, VIDEO_URL, quiz_data())
         url = reverse("quiz-detail", args=[quiz.pk])
-        self.assertEqual(self.client.patch(url, {"title": "New title"}, format="json").status_code, 200)
-        response = self.client.patch(url, {"description": "New text"}, format="json")
+        response = self.patch_quiz(url, {"title": "New title"})
+        self.assertEqual(response.status_code, 200)
+        response = self.patch_quiz(url, {"description": "New text"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["title"], "New title")
         quiz.refresh_from_db()
         self.assertEqual(quiz.description, "New text")
+
+    def patch_quiz(self, url, data):
+        """Submit a JSON partial update to a quiz."""
+        return self.client.patch(url, data, format="json")
 
     def test_reject_invalid_updates(self):
         """Reject blank, empty and immutable updates and unsupported PUT."""
         quiz = save_quiz(self.owner, VIDEO_URL, quiz_data())
         url = reverse("quiz-detail", args=[quiz.pk])
         for data in ({}, {"title": ""}, {"video_url": VIDEO_URL}):
-            self.assertEqual(self.client.patch(url, data, format="json").status_code, 400)
-        self.assertEqual(self.client.put(url, {}, format="json").status_code, 405)
+            self.assertEqual(self.patch_quiz(url, data).status_code, 400)
+        response = self.client.put(url, {}, format="json")
+        self.assertEqual(response.status_code, 405)
 
     def test_foreign_object_permissions(self):
         """Forbid reading, changing and deleting another user's quiz."""
         quiz = save_quiz(self.other, VIDEO_URL, quiz_data())
         url = reverse("quiz-detail", args=[quiz.pk])
         self.assertEqual(self.client.get(url).status_code, 403)
-        self.assertEqual(self.client.patch(url, {"title": "Foreign"}, format="json").status_code, 403)
+        response = self.patch_quiz(url, {"title": "Foreign"})
+        self.assertEqual(response.status_code, 403)
         self.assertEqual(self.client.delete(url).status_code, 403)
         self.assertTrue(Quiz.objects.filter(pk=quiz.pk).exists())
 
@@ -117,19 +133,23 @@ class QuizApiTests(APITestCase):
         self.assertEqual(self.client.delete(url).status_code, 204)
         self.assertFalse(Question.objects.filter(quiz_id=quiz.pk).exists())
         self.assertEqual(self.client.get(url).status_code, 404)
-        self.assertEqual(self.client.patch(url, {"title": "Missing"}, format="json").status_code, 404)
+        response = self.patch_quiz(url, {"title": "Missing"})
+        self.assertEqual(response.status_code, 404)
         self.assertEqual(self.client.delete(url).status_code, 404)
 
     def test_anonymous_creation(self):
         """Reject anonymous generation before making external calls."""
         self.client.cookies.clear()
         with patch(PIPELINE + "prepare_audio") as prepare:
-            self.assertEqual(self.client.post(self.list_url, {"url": VIDEO_URL}).status_code, 401)
+            response = self.client.post(self.list_url, {"url": VIDEO_URL})
+            self.assertEqual(response.status_code, 401)
             prepare.assert_not_called()
 
     def test_atomic_save(self):
         """Roll back the quiz when question persistence fails."""
-        with patch.object(Question.objects, "bulk_create", side_effect=IntegrityError):
+        with patch.object(
+            Question.objects, "bulk_create", side_effect=IntegrityError,
+        ):
             with self.assertRaises(IntegrityError):
                 save_quiz(self.owner, VIDEO_URL, quiz_data())
         self.assertFalse(Quiz.objects.exists())
