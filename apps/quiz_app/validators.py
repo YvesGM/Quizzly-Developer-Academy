@@ -26,7 +26,9 @@ def normalize_youtube_url(value):
     """Allow only exact YouTube hosts and canonical single-video URLs."""
     try:
         parts = urlsplit(value.strip())
-        if parts.scheme not in {"http", "https"} or parts.username or parts.password or parts.port:
+        if parts.scheme not in {"http", "https"}:
+            raise ValueError
+        if parts.username or parts.password or parts.port:
             raise ValueError
         video_id = extract_video_id(parts)
         if not VIDEO_ID.fullmatch(video_id):
@@ -36,21 +38,29 @@ def normalize_youtube_url(value):
     return f"https://www.youtube.com/watch?v={video_id}"
 
 
+def validate_options(values):
+    """Normalize four answer options and reject invalid values."""
+    options = [item.strip() for item in values]
+    if any(not item or len(item) > 500 for item in options):
+        raise ValueError("Options must contain 1–500 characters.")
+    if len({item.casefold() for item in options}) != OPTION_COUNT:
+        raise ValueError("Options must be distinct.")
+    return options
+
+
 class QuestionData(BaseModel):
     """Validate a generated or manually edited question."""
 
     question_title: str = Field(min_length=1, max_length=1000)
-    question_options: list[str] = Field(min_length=OPTION_COUNT, max_length=OPTION_COUNT)
+    question_options: list[str] = Field(
+        min_length=OPTION_COUNT, max_length=OPTION_COUNT,
+    )
     answer: str
 
     @model_validator(mode="after")
     def check_options(self):
         """Reject blank, duplicate and inconsistent answer options."""
-        options = [item.strip() for item in self.question_options]
-        if any(not item or len(item) > 500 for item in options):
-            raise ValueError("Options must contain 1–500 characters.")
-        if len({item.casefold() for item in options}) != OPTION_COUNT:
-            raise ValueError("Options must be distinct.")
+        options = validate_options(self.question_options)
         self.answer = self.answer.strip()
         if self.answer not in options:
             raise ValueError("Answer must match an option.")
@@ -66,7 +76,9 @@ class QuizData(BaseModel):
 
     title: str = Field(min_length=1, max_length=255)
     description: str = Field(min_length=1, max_length=4000)
-    questions: list[QuestionData] = Field(min_length=QUESTION_COUNT, max_length=QUESTION_COUNT)
+    questions: list[QuestionData] = Field(
+        min_length=QUESTION_COUNT, max_length=QUESTION_COUNT,
+    )
 
     @field_validator("title", "description")
     @classmethod
@@ -80,6 +92,7 @@ class QuizData(BaseModel):
     @model_validator(mode="after")
     def distinct_questions(self):
         """Require distinct question titles."""
-        if len({q.question_title.casefold() for q in self.questions}) != QUESTION_COUNT:
+        titles = {q.question_title.casefold() for q in self.questions}
+        if len(titles) != QUESTION_COUNT:
             raise ValueError("Questions must be distinct.")
         return self

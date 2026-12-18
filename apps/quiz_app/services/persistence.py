@@ -8,7 +8,8 @@ from ..models import Question, Quiz
 def save_quiz(owner, url, data):
     """Create a complete quiz and its ordered questions in one transaction."""
     quiz = Quiz.objects.create(
-        owner=owner, video_url=url, title=data.title, description=data.description,
+        owner=owner, video_url=url, title=data.title,
+        description=data.description,
     )
     Question.objects.bulk_create([
         Question(quiz=quiz, position=index, **question.model_dump())

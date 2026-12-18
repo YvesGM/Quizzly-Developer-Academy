@@ -7,7 +7,8 @@ class Quiz(models.Model):
     """A quiz generated for one account."""
 
     owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="quizzes",
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="quizzes",
     )
     title = models.CharField(max_length=255)
     description = models.TextField()
@@ -16,8 +17,11 @@ class Quiz(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-created_at", "-pk"]
+        """Configure quiz display names and ordering."""
+
+        verbose_name = "quiz"
         verbose_name_plural = "quizzes"
+        ordering = ["-created_at", "-pk"]
 
     def __str__(self):
         """Return the quiz title."""
@@ -27,7 +31,9 @@ class Quiz(models.Model):
 class Question(models.Model):
     """One single-choice question with four text options."""
 
-    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name="questions")
+    quiz = models.ForeignKey(
+        Quiz, on_delete=models.CASCADE, related_name="questions",
+    )
     question_title = models.TextField()
     question_options = models.JSONField()
     answer = models.TextField()
@@ -36,9 +42,15 @@ class Question(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """Configure question display names, ordering and uniqueness."""
+
+        verbose_name = "question"
+        verbose_name_plural = "questions"
         ordering = ["position", "pk"]
         constraints = [
-            models.UniqueConstraint(fields=["quiz", "position"], name="unique_quiz_position"),
+            models.UniqueConstraint(
+                fields=["quiz", "position"], name="unique_quiz_position",
+            ),
         ]
 
     def __str__(self):

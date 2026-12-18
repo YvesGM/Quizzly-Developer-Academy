@@ -12,8 +12,12 @@ class QuestionForm(forms.ModelForm):
     """Enforce valid answer options during administrative editing."""
 
     class Meta:
+        """Select editable question fields."""
+
         model = Question
-        fields = ["quiz", "question_title", "question_options", "answer", "position"]
+        fields = [
+            "quiz", "question_title", "question_options", "answer", "position",
+        ]
 
     def clean(self):
         """Validate the complete question."""
@@ -21,9 +25,12 @@ class QuestionForm(forms.ModelForm):
         fields = ["question_title", "question_options", "answer"]
         if all(field in data for field in fields):
             try:
-                QuestionData.model_validate({field: data[field] for field in fields})
+                payload = {field: data[field] for field in fields}
+                QuestionData.model_validate(payload)
             except ValidationError as exc:
-                raise forms.ValidationError("Use four distinct options and one matching answer.") from exc
+                raise forms.ValidationError(
+                    "Use four distinct options and one matching answer.",
+                ) from exc
         return data
 
 
@@ -31,6 +38,8 @@ class QuizForm(forms.ModelForm):
     """Validate quiz video links."""
 
     class Meta:
+        """Select editable quiz fields."""
+
         model = Quiz
         fields = ["owner", "title", "description", "video_url"]
 

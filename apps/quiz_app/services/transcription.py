@@ -22,7 +22,8 @@ def transcribe_audio(path):
     try:
         with MODEL_LOCK:
             model = load_model(settings.WHISPER_MODEL, settings.WHISPER_DEVICE)
-            result = model.transcribe(str(path), fp16=settings.WHISPER_DEVICE.startswith("cuda"))
+            fp16 = settings.WHISPER_DEVICE.startswith("cuda")
+            result = model.transcribe(str(path), fp16=fp16)
     except Exception as exc:
         raise GenerationError("Local transcription failed.") from exc
     text = result.get("text", "").strip()

@@ -23,6 +23,8 @@ class QuestionSerializer(serializers.ModelSerializer):
     """Serialize a question for the existing frontend."""
 
     class Meta:
+        """Select the documented question response fields."""
+
         model = Question
         fields = ["id", "question_title", "question_options", "answer"]
 
@@ -31,6 +33,8 @@ class CreatedQuestionSerializer(QuestionSerializer):
     """Include question timestamps in the generation response."""
 
     class Meta(QuestionSerializer.Meta):
+        """Include generation timestamps."""
+
         fields = [*QuestionSerializer.Meta.fields, "created_at", "updated_at"]
 
 
@@ -40,12 +44,16 @@ class QuizSerializer(serializers.ModelSerializer):
     questions = QuestionSerializer(many=True, read_only=True)
 
     class Meta:
+        """Select quiz response fields and immutable metadata."""
+
         model = Quiz
         fields = [
             "id", "title", "description", "created_at", "updated_at",
             "video_url", "questions",
         ]
-        read_only_fields = ["id", "created_at", "updated_at", "video_url", "questions"]
+        read_only_fields = [
+            "id", "created_at", "updated_at", "video_url", "questions",
+        ]
 
 
 class CreatedQuizSerializer(QuizSerializer):
@@ -60,13 +68,17 @@ class QuizUpdateSerializer(serializers.ModelSerializer):
     description = serializers.CharField(max_length=4000)
 
     class Meta:
+        """Select editable quiz metadata."""
+
         model = Quiz
         fields = ["title", "description"]
 
     def validate(self, attrs):
         """Reject attempts to update immutable fields."""
         if set(self.initial_data) - set(self.fields):
-            raise serializers.ValidationError("Only title and description may be updated.")
+            raise serializers.ValidationError(
+                "Only title and description may be updated.",
+            )
         if not attrs:
             raise serializers.ValidationError("Provide at least one field.")
         return attrs

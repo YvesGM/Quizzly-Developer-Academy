@@ -43,7 +43,9 @@ class QuizViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         quiz = generate_quiz(request.user, serializer.validated_data["url"])
-        return Response(CreatedQuizSerializer(quiz).data, status=status.HTTP_201_CREATED)
+        return Response(
+            CreatedQuizSerializer(quiz).data, status=status.HTTP_201_CREATED,
+        )
 
     def partial_update(self, request, *args, **kwargs):
         """Update allowed metadata and return the full quiz."""

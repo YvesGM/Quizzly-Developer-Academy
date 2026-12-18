@@ -14,7 +14,9 @@ GENERATION_SLOT = BoundedSemaphore(1)
 def generate_quiz(owner, url):
     """Process one video, release resources and persist the validated quiz."""
     if not GENERATION_SLOT.acquire(blocking=False):
-        raise GenerationError("Another quiz is being generated. Please try again.")
+        raise GenerationError(
+            "Another quiz is being generated. Please try again.",
+        )
     try:
         with TemporaryDirectory(prefix="quizzly-") as directory:
             audio = prepare_audio(url, directory)

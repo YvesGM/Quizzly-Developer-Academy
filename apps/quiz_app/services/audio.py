@@ -21,9 +21,13 @@ def validate_metadata(info):
     """Reject playlists, streams and excessively long or empty videos."""
     duration = info.get("duration")
     if info.get("_type") == "playlist" or info.get("is_live") or not duration:
-        raise VideoInputError({"url": "A playable non-live video is required."})
+        raise VideoInputError({
+            "url": "A playable non-live video is required.",
+        })
     if duration > settings.MAX_VIDEO_DURATION_SECONDS:
-        raise VideoInputError({"url": "Video exceeds the configured duration limit."})
+        raise VideoInputError({
+            "url": "Video exceeds the configured duration limit.",
+        })
 
 
 def download_options(directory):
@@ -46,7 +50,6 @@ def download_source(url, directory):
     """Fetch metadata before downloading the audio stream."""
     from yt_dlp import YoutubeDL
     from yt_dlp.utils import DownloadError
-
     try:
         with YoutubeDL(download_options(directory)) as downloader:
             info = downloader.extract_info(url, download=False)
@@ -54,7 +57,8 @@ def download_source(url, directory):
             downloader.download([url])
     except DownloadError as exc:
         logger.warning("YouTube download failed: %s", type(exc).__name__)
-        raise VideoInputError({"url": "YouTube audio could not be downloaded."}) from exc
+        message = "YouTube audio could not be downloaded."
+        raise VideoInputError({"url": message}) from exc
     return find_source(directory)
 
 
