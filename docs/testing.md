@@ -2,7 +2,7 @@
 
 ## Verified local baseline (2026-12-17)
 
-Developer terminal output confirms Python 3.12.16, CPU PyTorch, successful dependency imports and pip check, local FFmpeg and Deno paths, Django check, no pending model changes, successful migrations, superuser creation and development server startup. On 2026-12-18, the developer reported a successful Gemini text request using gemini-3.5-flash-lite and a completed Postman run with 86/89 assertions passing, zero runner errors. All three failures were anonymous requests affected by a previously authenticated cookie jar. Standard and short URL generation returned HTTP 201; CRUD, ownership and replay checks returned their expected statuses. The updated collection isolates anonymous requests and stops on a status mismatch. A repeat run and coverage report are pending.
+Developer terminal output confirms Python 3.12.16, CPU PyTorch, successful dependency imports and pip check, local FFmpeg and Deno paths, Django check, no pending model changes, successful migrations, superuser creation and development server startup. On 2026-12-18, the developer reported a successful Gemini text request using gemini-3.5-flash-lite and a completed Postman run with 86/89 assertions passing, zero runner errors. All three failures were anonymous requests affected by a previously authenticated cookie jar. Standard and short URL generation returned HTTP 201; CRUD, ownership and replay checks returned their expected statuses. The updated collection isolates anonymous requests and stops on a status mismatch. The developer subsequently reported all tests in folders 01–04 passing and a local coverage result of 516/568 statements (90.85%, displayed as 91%). The official Academy PM coverage remains unverified.
 
 ## Postman setup
 
@@ -140,17 +140,32 @@ ruff check .
 python scripts/check_source.py
 ```
 
-The automated Django suite has not yet been added. Do not interpret a zero-test run as a pass. To measure actual execution by Postman, stop the normal development server and use:
+The automated regression suite in tests/ exercises the actual Django API and test database, admin forms, validation and service failure paths. External boundaries are mocked so it requires no live Gemini key, network requests or Whisper model download. Test discovery and actual coverage must be verified locally. Run the standalone suite with:
+
+```bash
+python manage.py test --verbosity 2
+```
+
+If the existing .coverage file is from the successful Postman run at the current unchanged application code, append the regression suite without discarding that evidence:
+
+```bash
+coverage run --append manage.py test --verbosity 2
+coverage report -m
+coverage html
+```
+
+To measure both test layers from a clean baseline, stop the normal development server and use:
 
 ```bash
 coverage erase
 coverage run manage.py runserver 127.0.0.1:8000 --noreload
 # Execute the collection in Postman, then stop Django with Ctrl+C.
+coverage run --append manage.py test --verbosity 2
 coverage report -m
 coverage html
 ```
 
-This measures local application code exercised by this collection, not the Academy's independent official PM coverage. The Academy requires at least 95%; no percentage has been demonstrated yet. Capture actual results before submission.
+The combined report measures local application statements exercised by Postman and the regression suite, not the Academy's independent official PM coverage. The target remains 95%; no combined percentage has yet been demonstrated. Capture actual results before submission.
 
 ## Troubleshooting
 
