@@ -19,6 +19,36 @@ The developer supplied the terminal output for commit 150f114299a6db54872d6e7564
 
 No application or coverage configuration changes were made to record these results. Statement coverage is not branch coverage, proof of absence of defects, or the Academy's independent official PM coverage. Manual browser and admin acceptance remain pending unless separately confirmed.
 
+## Pre-submission review
+
+The follow-up review applies the Coderr source conventions to Quizzly:
+79-character lines, complete function definitions of at most 14 lines,
+400-line file limits, module/class/function docstrings, and no debug prints.
+The checker covers apps, core, tests, scripts and manage.py. The two
+historical initial migration files are unchanged: only their physical line
+lengths are exempt from the source checker; Ruff excludes those original
+files. New migrations are checked normally.
+
+The metadata-only 0002 migrations add explicit model labels and ordering.
+The original 55 regression tests are retained, and one metadata test is
+added. The application behavior and API contracts are otherwise preserved.
+The earlier 100% report applies to the earlier revision; the new revision
+requires a fresh test and coverage run rather than appending old measurements.
+
+```bash
+python manage.py migrate
+python manage.py makemigrations --check --dry-run
+ruff check .
+python scripts/check_source.py
+coverage erase
+coverage run manage.py test --verbosity 2
+coverage report -m
+```
+
+If independent Django coverage misses the target, run the real Postman
+collection with coverage as described below, then append the Django suite.
+The latest revision has not been runtime-tested in the assistant environment.
+
 ## Postman setup
 
 1. Activate the existing virtual environment and start Django at http://127.0.0.1:8000.

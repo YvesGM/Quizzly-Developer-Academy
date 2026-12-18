@@ -116,8 +116,7 @@ class GenerationTests(SimpleTestCase):
 
     def test_success_and_cleanup(self):
         """Remove temporary audio and save only validated output."""
-        owner = Mock()
-        data = quiz_data()
+        owner, data = Mock(), quiz_data()
         prepare = Mock(return_value="audio.wav")
         save = Mock(return_value="quiz")
         with patch.multiple(
@@ -125,9 +124,8 @@ class GenerationTests(SimpleTestCase):
             transcribe_audio=Mock(return_value="Text"),
             generate_content=Mock(return_value=data), save_quiz=save,
         ):
-            self.assertEqual(
-                generation.generate_quiz(owner, VIDEO_URL), "quiz",
-            )
+            result = generation.generate_quiz(owner, VIDEO_URL)
+        self.assertEqual(result, "quiz")
         self.assertFalse(Path(prepare.call_args.args[1]).exists())
         save.assert_called_once_with(owner, VIDEO_URL, data)
 

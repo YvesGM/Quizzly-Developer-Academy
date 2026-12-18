@@ -5,32 +5,49 @@ https://github.com/YvesGM/project.Quizly
 
 ## Quickstart (Linux)
 
-Use Python 3.12; Python 3.14 failed to resolve PyTorch in the developer's environment. With an existing uv installation:
+Prerequisites: Python 3.12 (e.g. managed by uv), a Gemini API key and a
+compatible CPU PyTorch wheel. With an existing uv installation:
 
 ```bash
+git clone https://github.com/YvesGM/Quizzly-Developer-Academy.git
+cd Quizzly-Developer-Academy
 uv venv --python 3.12 --seed .venv
 source .venv/bin/activate
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$VIRTUAL_ENV/bin/ffmpeg"
-ffmpeg -version
-deno --version
-python -m pip check
 cp -n .env.example .env
 ```
 
-FFmpeg is a required executable (Whisper and audio conversion); the Academy requests a global installation, but the project-local alternative above exposes it through the activated virtual environment's PATH. Deno is needed by current yt-dlp YouTube extraction. No global installation is required for this local workflow. Reuse an existing working virtual environment instead of recreating it.
-
-Set SECRET_KEY using a fresh value from Django's get_random_secret_key, and GEMINI_API_KEY from https://aistudio.google.com/apikey in .env. Set GEMINI_MODEL to an available Gemini Flash model supporting structured JSON output. Free-tier eligibility and quotas depend on the model and project. Never commit .env or a populated Postman environment.
+Generate a Django secret, then edit the existing .env file:
 
 ```bash
-python manage.py check
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver 127.0.0.1:8000
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-From the separate frontend directory, use Live Server or python -m http.server 5500 --bind 127.0.0.1. Keep the same host for browser cookies. Admin: http://127.0.0.1:8000/admin/.
+Set SECRET_KEY to the generated value and GEMINI_API_KEY to a key from
+https://aistudio.google.com/apikey. GEMINI_MODEL defaults to
+gemini-3.5-flash-lite, which was verified locally on 2026-12-18.
+
+```bash
+python manage.py migrate
+python manage.py runserver
+```
+
+For admin access, run python manage.py createsuperuser once and open
+http://127.0.0.1:8000/admin/. Start the separate frontend on port 5500 or
+5501 using Live Server or python -m http.server 5500 --bind 127.0.0.1.
+Use 127.0.0.1 for both services so cookies work.
+
+### Installation notes
+
+Reuse an existing Python 3.12 virtual environment when updating. Python 3.14
+failed to resolve PyTorch in the original developer environment. FFmpeg and
+Deno are project-local here: the Academy requests global FFmpeg, but the
+symlink exposes the bundled binary through the activated .venv's PATH.
+Verify with ffmpeg -version, deno --version and python -m pip check.
+Never commit .env or a populated Postman environment. Gemini quotas and free
+tier eligibility depend on your Google project.
 
 ## Configuration
 
@@ -56,7 +73,24 @@ Registration accepts username, email, password and confirmed_password. Login acc
 
 ## Tests
 
-Import the collection and environment in postman/ and follow [the complete testing guide](docs/testing.md). The [requirements matrix](docs/requirements-matrix.md) records implementation and outstanding evidence. Local installation, migrations and server startup were reported successful on 2026-12-17. On 2026-12-18, live Gemini and both standard/short URL quiz generations succeeded. The developer reported 86/89 passing Postman assertions; three anonymous checks failed because of retained cookies. The collection now disables cookies for anonymous checks. The developer then reported all folders 01–04 passing and 516 of 568 application statements covered (90.85%). The automated regression suite in tests/ covers API contracts, admin forms and external service failure paths without network calls. Run python manage.py test and coverage as documented. At commit 150f114299a6db54872d6e7564f3d0ed578a5495, the developer supplied a successful local test log: 55/55 Django tests passed (1.466 seconds), combined Postman and Django statement coverage was 100% (568/568 statements), Ruff and the source checker passed. Official Academy PM coverage and manual browser acceptance remain unverified.
+Import the collection and environment in postman/ and follow
+[the testing guide](docs/testing.md). The [requirements matrix](docs/requirements-matrix.md)
+tracks the Academy requirements. The previous application revision 150f114
+had 55/55 Django tests passing, successful Postman tests and 100% combined
+statement coverage. The metadata and stricter source-convention review adds
+one regression test; its runtime results are pending.
+
+```bash
+ruff check .
+python scripts/check_source.py
+python manage.py check
+python manage.py makemigrations --check --dry-run
+coverage run manage.py test --verbosity 2
+coverage report -m
+```
+
+See the testing guide for real video generation and combined Postman
+coverage. The official Academy PM results are not available locally.
 
 ## Scope
 

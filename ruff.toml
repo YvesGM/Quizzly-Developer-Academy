@@ -1,10 +1,11 @@
+# Consistent lint configuration for the Academy backend.
+line-length = 79
 target-version = "py312"
-line-length = 100
-extend-exclude = ["**/migrations/*.py"]
+# Preserve the original migration files; validate all new migrations.
+extend-exclude = ["**/migrations/0001_initial.py"]
 
 [lint]
-select = ["E", "F", "I", "N", "T20"]
-ignore = ["E501"]
-
-[lint.per-file-ignores]
-"core/settings.py" = ["E402"]
+select = [
+    "E", "W", "F", "I", "N", "T20",
+    "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
+]

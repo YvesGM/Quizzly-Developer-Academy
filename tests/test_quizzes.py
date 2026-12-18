@@ -72,7 +72,9 @@ class QuizApiTests(APITestCase):
 
     def test_generation_failures(self):
         """Return failure responses without partial database writes."""
-        cases = ((VideoInputError("Unavailable"), 400), (GenerationError(), 500))
+        cases = (
+            (VideoInputError("Unavailable"), 400), (GenerationError(), 500),
+        )
         for error, expected in cases:
             with patch(PIPELINE + "prepare_audio", side_effect=error):
                 response = self.client.post(self.list_url, {"url": VIDEO_URL})

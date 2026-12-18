@@ -55,13 +55,11 @@ class AudioTests(SimpleTestCase):
             source = Path(directory) / "source.webm"
             source.touch()
             downloader = client.return_value.__enter__.return_value
-            downloader.extract_info.return_value = {"duration": 10}
-            self.assertEqual(
-                audio.download_source(VIDEO_URL, directory), source,
-            )
-            downloader.extract_info.assert_called_once_with(
-                VIDEO_URL, download=False,
-            )
+            extract = downloader.extract_info
+            extract.return_value = {"duration": 10}
+            downloaded = audio.download_source(VIDEO_URL, directory)
+            self.assertEqual(downloaded, source)
+            extract.assert_called_once_with(VIDEO_URL, download=False)
             downloader.download.assert_called_once_with([VIDEO_URL])
             self.assertTrue(client.call_args.args[0]["noplaylist"])
 

@@ -14,8 +14,9 @@
 | No database or credentials committed | .gitignore | Present |
 | README in English | README.md | Present |
 | Complete dependencies | requirements.txt, README CPU Torch instructions | Local dependency setup successful |
-| PEP 8, <=14-line methods, docstrings, no print | ruff.toml, scripts/check_source.py | Configured Ruff and source checks passed |
-| Local statement coverage >=95% | tests/, .coveragerc, docs/testing.md | 100% combined statement coverage (568/568) at 150f114 |
+| PEP 8, <=14-line methods, docstrings, no print | ruff.toml, scripts/check_source.py | Strict rules aligned with Coderr; rerun pending |
+| Explicit model metadata and readable names | All four models; 0002 metadata migrations; metadata regression test | Implemented; rerun pending |
+| Local statement coverage >=95% | tests/, .coveragerc, docs/testing.md | 100% at 150f114; fresh measurement pending after review |
 | Academy PM coverage >=95% | docs/testing.md | Official result not demonstrated |
 | Quiz library, sidebar and editing | Existing frontend plus CRUD | Browser acceptance pending |
 | Quiz progress and result review | Existing frontend | In-memory only; frontend unchanged |
