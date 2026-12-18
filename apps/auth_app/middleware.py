@@ -10,7 +10,8 @@ def allowed_origin(request):
     origin = request.headers.get("Origin")
     if origin is not None:
         return origin in settings.FRONTEND_ORIGINS
-    return request.headers.get("Sec-Fetch-Site") not in {"cross-site", "same-site", "none", "same-origin"}
+    browser_contexts = {"cross-site", "same-site", "none", "same-origin"}
+    return request.headers.get("Sec-Fetch-Site") not in browser_contexts
 
 
 class ApiOriginMiddleware:
@@ -25,7 +26,12 @@ class ApiOriginMiddleware:
 
     def __call__(self, request):
         """Reject unsafe API requests from untrusted browser origins."""
-        unsafe = request.path.startswith("/api/") and request.method not in SAFE_METHODS
+        unsafe = (
+            request.path.startswith("/api/")
+            and request.method not in SAFE_METHODS
+        )
         if unsafe and not allowed_origin(request):
-            return JsonResponse({"detail": "Untrusted request origin."}, status=403)
+            return JsonResponse(
+                {"detail": "Untrusted request origin."}, status=403,
+            )
         return self.get_response(request)

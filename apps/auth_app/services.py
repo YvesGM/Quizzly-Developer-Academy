@@ -31,7 +31,9 @@ def active_session(token):
 def issue_tokens(user):
     """Create a session and issue a matching access and refresh token."""
     refresh = RefreshToken.for_user(user)
-    session = AuthSession.objects.create(user=user, expires_at=token_expiration(refresh))
+    session = AuthSession.objects.create(
+        user=user, expires_at=token_expiration(refresh),
+    )
     refresh["sid"] = str(session.pk)
     return refresh.access_token, refresh
 

@@ -14,6 +14,8 @@ class UserSerializer(serializers.ModelSerializer):
     """Expose public account fields only."""
 
     class Meta:
+        """Select the public account fields."""
+
         model = User
         fields = ["id", "username", "email"]
 
@@ -22,12 +24,16 @@ class RegistrationSerializer(serializers.ModelSerializer):
     """Validate new accounts and hash passwords before saving."""
 
     username = serializers.CharField(min_length=3, max_length=150)
-    password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+    password = serializers.CharField(
+        write_only=True, trim_whitespace=False, max_length=128,
+    )
     confirmed_password = serializers.CharField(
         write_only=True, trim_whitespace=False, max_length=128,
     )
 
     class Meta:
+        """Select the registration input fields."""
+
         model = User
         fields = ["username", "email", "password", "confirmed_password"]
 
@@ -46,19 +52,30 @@ class RegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Email already exists.")
         return value
 
-    def validate(self, attrs):
-        """Check confirmation, complexity and Django password validators."""
+    def validate_password_pair(self, attrs):
+        """Check confirmation and password complexity."""
         password = attrs["password"]
         if password != attrs["confirmed_password"]:
-            raise serializers.ValidationError({"confirmed_password": "Passwords do not match."})
+            raise serializers.ValidationError({
+                "confirmed_password": "Passwords do not match.",
+            })
         if not re.fullmatch(r"(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}", password):
-            raise serializers.ValidationError({"password": "Use 6+ characters, upper/lowercase and a digit."})
+            raise serializers.ValidationError({
+                "password": "Use 6+ characters, upper/lowercase and a digit.",
+            })
+
+    def validate(self, attrs):
+        """Check the password pair and Django password validators."""
+        self.validate_password_pair(attrs)
+        password = attrs["password"]
         try:
             password_validation.validate_password(password, User(
                 username=attrs["username"], email=attrs["email"],
             ))
         except DjangoValidationError as exc:
-            raise serializers.ValidationError({"password": exc.messages}) from exc
+            raise serializers.ValidationError({
+                "password": exc.messages,
+            }) from exc
         return attrs
 
     def create(self, validated_data):
@@ -68,7 +85,9 @@ class RegistrationSerializer(serializers.ModelSerializer):
             with transaction.atomic():
                 return User.objects.create_user(**validated_data)
         except IntegrityError as exc:
-            raise serializers.ValidationError("Username or email already exists.") from exc
+            raise serializers.ValidationError(
+                "Username or email already exists.",
+            ) from exc
 
 
 class LoginSerializer(serializers.Serializer):
