@@ -2,7 +2,7 @@
 
 ## Verified local baseline (2026-12-17)
 
-Developer terminal output confirms Python 3.12.16, CPU PyTorch, successful dependency imports and pip check, local FFmpeg and Deno paths, Django check, no pending model changes, successful migrations, superuser creation and development server startup. No live Gemini, browser, Postman or coverage results have been reported yet.
+Developer terminal output confirms Python 3.12.16, CPU PyTorch, successful dependency imports and pip check, local FFmpeg and Deno paths, Django check, no pending model changes, successful migrations, superuser creation and development server startup. On 2026-12-18, the developer reported a successful Gemini text request using gemini-3.5-flash-lite and a completed Postman run with 86/89 assertions passing, zero runner errors. All three failures were anonymous requests affected by a previously authenticated cookie jar. Standard and short URL generation returned HTTP 201; CRUD, ownership and replay checks returned their expected statuses. The updated collection isolates anonymous requests and stops on a status mismatch. A repeat run and coverage report are pending.
 
 ## Postman setup
 
@@ -12,7 +12,7 @@ Developer terminal output confirms Python 3.12.16, CPU PyTorch, successful depen
 4. Set youtube_url to a short authorized YouTube watch URL containing enough intelligible speech for ten distinct questions. Set youtube_short_url to an authorized youtu.be URL if running folder 05.
 5. Keep base_url as http://127.0.0.1:8000/api (no trailing slash). No Authorization header is required.
 6. In Postman Cookies, remove existing cookies for 127.0.0.1 before the run. Enable the cookie jar. Use the Desktop Agent if using Postman Web.
-7. Increase the request timeout to 600000 ms or more for CPU transcription and first-time Whisper model download. Select one iteration, with folders 01–04 selected, in their original order.
+7. Increase the request timeout to 600000 ms for CPU transcription. Select one iteration, with folders 01–04 selected, in their original order. This run makes only one real quiz-generation request if all anonymous checks pass. Folder 05 is optional and makes a separate real generation request. A 400/401/403/404/405 response is expected where indicated in the matrix; do not retry these responses.
 8. Inspect the Runner results. Negative cases are intentional; a 400, 401, 403, 404 or 405 is a success if expected by its assertion. If a positive request fails, stop and inspect the response and Django console before proceeding. Re-running from folder 01 creates fresh test users.
 9. Optionally run folder 05 separately using the same environment after the main run. It makes a second real Gemini call.
 10. Clear local captured JWT variables and cookies afterwards. Never export populated secret variables. Test accounts remain; quizzes created by successful runs are deleted.
@@ -30,7 +30,7 @@ Developer terminal output confirms Python 3.12.16, CPU PyTorch, successful depen
 | quiz_id, short_quiz_id | Captured from successful quiz creation |
 | old_access, old_refresh, refreshed_access | Captured for local token replay tests; clear after use |
 
-The normal requests depend on the cookie jar. The explicit replay tests disable automatic cookies for the individual request. If your Postman version sends the current cookie jar anyway, inspect the request in Postman Console and run the replay manually with only the captured Cookie header and cookie jar disabled. The backend never returns a JWT in the JSON body.
+The normal requests depend on the cookie jar. Anonymous quiz list, anonymous quiz creation, missing refresh cookie and anonymous logout explicitly disable the cookie jar and send no Cookie header. Invalid-token and token replay requests disable the jar and send only their explicit Cookie header. The ordinary access-after-logout check retains the jar to verify cookie removal. Every request stops the Collection Runner on an unexpected HTTP status, preventing further state-dependent requests or unnecessary Gemini calls. If your Postman version sends the current cookie jar anyway, inspect the request in Postman Console and run the replay manually with only the captured Cookie header and cookie jar disabled. The backend never returns a JWT in the JSON body.
 
 ## Request matrix (57 requests)
 
@@ -166,4 +166,4 @@ This measures local application code exercised by this collection, not the Acade
 
 ## Known limitations
 
-No persistent attempt history or reload recovery; the supplied frontend holds selected answers in memory. Legal pages still contain placeholders in the separate unchanged frontend. The Academy explicitly asks for globally installed FFmpeg; the developer intentionally uses a project-local binary. No external service call or official Academy test result is certified by this documentation.
+No persistent attempt history or reload recovery; the supplied frontend holds selected answers in memory. Legal pages still contain placeholders in the separate unchanged frontend. The Academy explicitly asks for globally installed FFmpeg; the developer intentionally uses a project-local binary. The developer reported successful live Gemini and quiz-generation requests. Official Academy test results and coverage remain unverified.

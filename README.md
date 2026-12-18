@@ -56,7 +56,7 @@ Registration accepts username, email, password and confirmed_password. Login acc
 
 ## Tests
 
-Import the collection and environment in postman/ and follow [the complete testing guide](docs/testing.md). The [requirements matrix](docs/requirements-matrix.md) records implementation and outstanding evidence. Local installation, migrations and server startup were reported successful on 2026-12-17; live quiz generation and API testing are pending. Do not claim Academy coverage until measured. The automated Django suite is not yet included.
+Import the collection and environment in postman/ and follow [the complete testing guide](docs/testing.md). The [requirements matrix](docs/requirements-matrix.md) records implementation and outstanding evidence. Local installation, migrations and server startup were reported successful on 2026-12-17. On 2026-12-18, live Gemini and both standard/short URL quiz generations succeeded. The developer reported 86/89 passing Postman assertions; three anonymous checks failed because of retained cookies. The collection now disables cookies for anonymous checks. Repeat the run and record coverage. Do not claim Academy coverage until measured. The automated Django suite is not yet included.
 
 ## Scope
 

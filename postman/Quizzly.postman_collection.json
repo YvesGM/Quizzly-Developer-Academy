@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Quizzly - Academy API checks",
-    "description": "Run folders 01–04 in order, then optional folder 05. Local disposable database only. JWTs are exchanged in HTTP-only cookies; token replay checks use explicit Cookie headers.",
+    "description": "Run folders 01–04 in order, then optional folder 05. Local disposable database only. JWTs are exchanged in HTTP-only cookies; token replay checks use explicit Cookie headers. Anonymous requests explicitly disable the cookie jar. A status mismatch stops the runner after the current request; no later state-dependent requests should run.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -57,6 +57,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"User created successfully!\"));"
                 ]
               }
@@ -95,7 +96,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -133,7 +135,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -171,7 +174,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -209,7 +213,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -247,7 +252,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -285,7 +291,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -324,6 +331,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"User created successfully!\"));"
                 ]
               }
@@ -362,7 +370,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -400,7 +409,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -417,7 +427,7 @@
               }
             ],
             "url": "{{base_url}}/quizzes/",
-            "description": "Expected HTTP 401. Reject anonymous quiz list."
+            "description": "Expected HTTP 401. Reject anonymous quiz list. The cookie jar is disabled for this request; no Cookie header is sent, even when a prior run left a valid session."
           },
           "event": [
             {
@@ -425,11 +435,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "Reject anonymous quiz creation",
@@ -446,7 +460,7 @@
               }
             ],
             "url": "{{base_url}}/quizzes/",
-            "description": "Expected HTTP 401. Reject anonymous quiz creation.",
+            "description": "Expected HTTP 401. Reject anonymous quiz creation. The cookie jar is disabled for this request; no Cookie header is sent, even when a prior run left a valid session.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"url\": \"{{youtube_url}}\"\n}",
@@ -463,11 +477,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "Reject missing refresh cookie",
@@ -484,7 +502,7 @@
               }
             ],
             "url": "{{base_url}}/token/refresh/",
-            "description": "Expected HTTP 401. Reject missing refresh cookie.",
+            "description": "Expected HTTP 401. Reject missing refresh cookie. The cookie jar is disabled for this request; no Cookie header is sent, even when a prior run left a valid session.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -501,11 +519,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "Login owner",
@@ -540,6 +562,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"Login successfully!\"));",
                   "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
                   "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
@@ -571,6 +594,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Empty private quiz list\", () => pm.expect(pm.response.json()).to.deep.equal([]));"
                 ]
               }
@@ -610,6 +634,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"Token refreshed\"));",
                   "pm.test(\"Refresh sets HttpOnly access cookie\",()=>{const c=pm.response.headers.all().find(h=>h.key.toLowerCase()===\"set-cookie\"&&h.value.startsWith(\"access_token=\"));pm.expect(c.value).to.match(/;\\s*HttpOnly/i);});",
                   "{ const c = pm.response.headers.all().find(h => h.key.toLowerCase()===\"set-cookie\" && h.value.startsWith(\"access_token=\")); if(c) pm.environment.set(\"refreshed_access\", c.value.split(\";\")[0].slice(\"access_token=\".length)); }"
@@ -654,7 +679,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -686,7 +712,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -733,7 +760,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -771,7 +799,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -809,7 +838,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -847,7 +877,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -885,7 +916,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -927,7 +959,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -975,6 +1008,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer); pm.expect(x.created_at).to.be.a(\"string\"); pm.expect(x.updated_at).to.be.a(\"string\"); } pm.expect(titles.size).to.eql(10); });",
                   "if(pm.response.code===201) pm.environment.set(\"quiz_id\",pm.response.json().id);"
                 ]
@@ -1002,6 +1036,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"List contains only the newly created quiz\",()=>{const a=pm.response.json();pm.expect(a).to.be.an(\"array\").with.lengthOf(1);pm.expect(a[0].id).to.eql(Number(pm.environment.get(\"quiz_id\")));});"
                 ]
               }
@@ -1028,6 +1063,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer);  } pm.expect(titles.size).to.eql(10); });"
                 ]
               }
@@ -1067,6 +1103,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer);  } pm.expect(titles.size).to.eql(10); });",
                   "pm.test(\"Updated title persisted\",()=>pm.expect(pm.response.json().title).to.eql(\"Updated quiz title\"));"
                 ]
@@ -1107,6 +1144,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer);  } pm.expect(titles.size).to.eql(10); });",
                   "pm.test(\"Both changes retained\",()=>{const q=pm.response.json();pm.expect(q.title).to.eql(\"Updated quiz title\");pm.expect(q.description).to.eql(\"Updated quiz description\");});"
                 ]
@@ -1134,6 +1172,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Both changes persisted\",()=>{const q=pm.response.json();pm.expect(q.title).to.eql(\"Updated quiz title\");pm.expect(q.description).to.eql(\"Updated quiz description\");});"
                 ]
               }
@@ -1172,7 +1211,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1210,7 +1250,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1248,7 +1289,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1286,7 +1328,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));"
+                  "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));",
+                  "if (pm.response.code !== 405) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1331,6 +1374,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented detail message\", () => pm.expect(pm.response.json().detail).to.eql(\"Log-Out successfully! All Tokens will be deleted. Refresh token is now invalid.\"));",
                   "pm.test(\"Both cookies expire\",()=>{const a=pm.response.headers.all().filter(h=>h.key.toLowerCase()===\"set-cookie\").map(h=>h.value);for(const n of [\"access_token\",\"refresh_token\"]){const c=a.find(x=>x.startsWith(n+\"=\"));pm.expect(c).to.match(/Max-Age=0/i);}});"
                 ]
@@ -1357,7 +1401,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1386,7 +1431,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1418,7 +1464,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1463,7 +1510,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1505,6 +1553,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
                   "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
                   "pm.test(\"No JWTs in JSON\", () => { const d=pm.response.json(); pm.expect(d).not.to.have.any.keys(\"access\",\"refresh\",\"access_token\",\"refresh_token\"); pm.expect(d.user.id).to.be.a(\"number\"); });"
@@ -1533,6 +1582,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Empty private quiz list\", () => pm.expect(pm.response.json()).to.deep.equal([]));"
                 ]
               }
@@ -1558,7 +1608,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1596,7 +1647,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1621,7 +1673,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1659,7 +1712,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1704,6 +1758,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
                   "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
                   "pm.test(\"No JWTs in JSON\", () => { const d=pm.response.json(); pm.expect(d).not.to.have.any.keys(\"access\",\"refresh\",\"access_token\",\"refresh_token\"); pm.expect(d.user.id).to.be.a(\"number\"); });"
@@ -1732,6 +1787,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code !== 204) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Empty 204 response\",()=>pm.expect(pm.response.text()).to.eql(\"\"));"
                 ]
               }
@@ -1757,7 +1813,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code !== 404) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1795,7 +1852,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code !== 404) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1820,7 +1878,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code !== 404) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1846,6 +1905,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Empty private quiz list\", () => pm.expect(pm.response.json()).to.deep.equal([]));"
                 ]
               }
@@ -1884,7 +1944,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -1905,7 +1966,7 @@
               }
             ],
             "url": "{{base_url}}/logout/",
-            "description": "Expected HTTP 401. Reject anonymous logout.",
+            "description": "Expected HTTP 401. Reject anonymous logout. The cookie jar is disabled for this request; no Cookie header is sent, even when a prior run left a valid session.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1922,11 +1983,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
@@ -1967,6 +2032,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "const cookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value);",
                   "for (const name of [\"access_token\",\"refresh_token\"]) { pm.test(name + \" is HttpOnly and scoped\", () => { const c = cookies.find(x => x.startsWith(name+\"=\")); pm.expect(c).to.be.a(\"string\"); pm.expect(c).to.match(/;\\s*HttpOnly/i); pm.expect(c).to.match(/;\\s*Path=\\/api\\//i); pm.expect(c).to.match(/;\\s*SameSite=Lax/i); }); }",
                   "pm.test(\"No JWTs in JSON\", () => { const d=pm.response.json(); pm.expect(d).not.to.have.any.keys(\"access\",\"refresh\",\"access_token\",\"refresh_token\"); pm.expect(d.user.id).to.be.a(\"number\"); });"
@@ -2017,6 +2083,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Documented quiz shape and valid questions\", () => { const q=pm.response.json(); pm.expect(q.id).to.be.a(\"number\"); for(const k of [\"title\",\"description\",\"created_at\",\"updated_at\",\"video_url\"]) pm.expect(q[k]).to.be.a(\"string\").and.not.empty; pm.expect(q.video_url).to.match(/^https:\\/\\/www\\.youtube\\.com\\/watch\\?v=[A-Za-z0-9_-]{11}$/); pm.expect(q.questions).to.have.lengthOf(10); const titles=new Set(); for(const x of q.questions){ pm.expect(x.id).to.be.a(\"number\"); pm.expect(x.question_title).to.be.a(\"string\").and.not.empty; titles.add(x.question_title.trim().toLowerCase()); pm.expect(x.question_options).to.have.lengthOf(4); x.question_options.forEach(o=>pm.expect(o).to.be.a(\"string\").and.not.empty); pm.expect(new Set(x.question_options.map(o=>o.trim().toLowerCase())).size).to.eql(4); pm.expect(x.question_options).to.include(x.answer); pm.expect(x.created_at).to.be.a(\"string\"); pm.expect(x.updated_at).to.be.a(\"string\"); } pm.expect(titles.size).to.eql(10); });",
                   "if(pm.response.code===201) pm.environment.set(\"short_quiz_id\",pm.response.json().id);"
                 ]
@@ -2043,7 +2110,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code !== 204) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -2081,7 +2149,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
